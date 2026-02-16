@@ -8,11 +8,12 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/awesome-gocui/gocui"
+	"github.com/go-errors/errors"
+	"github.com/jesseduffield/gocui"
 )
 
 func main() {
-	g, err := gocui.NewGui(gocui.Output256, true)
+	g, err := gocui.NewGui(gocui.NewGuiOpts{OutputMode: gocui.Output256, SupportOverlaps: true})
 
 	if err != nil {
 		log.Panicln(err)
@@ -25,7 +26,7 @@ func main() {
 		log.Panicln(err)
 	}
 
-	if err := g.MainLoop(); err != nil && !gocui.IsQuit(err) {
+	if err := g.MainLoop(); err != nil && !errors.Is(err, gocui.ErrQuit) {
 		log.Panicln(err)
 	}
 }
@@ -33,7 +34,7 @@ func main() {
 func layout(g *gocui.Gui) error {
 	maxX, maxY := g.Size()
 	if v, err := g.SetView("colors", -1, -1, maxX, maxY, 0); err != nil {
-		if !gocui.IsUnknownView(err) {
+		if !errors.Is(err, gocui.ErrUnknownView) {
 			return err
 		}
 

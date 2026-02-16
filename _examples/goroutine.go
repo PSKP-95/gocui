@@ -10,7 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/awesome-gocui/gocui"
+	"github.com/go-errors/errors"
+	"github.com/jesseduffield/gocui"
 )
 
 const NumGoroutines = 20
@@ -24,7 +25,7 @@ var (
 )
 
 func main() {
-	g, err := gocui.NewGui(gocui.OutputNormal, true)
+	g, err := gocui.NewGui(gocui.NewGuiOpts{OutputMode: gocui.OutputNormal, SupportOverlaps: true})
 	if err != nil {
 		log.Panicln(err)
 	}
@@ -41,7 +42,7 @@ func main() {
 		go counter(g)
 	}
 
-	if err := g.MainLoop(); err != nil && !gocui.IsQuit(err) {
+	if err := g.MainLoop(); err != nil && !errors.Is(err, gocui.ErrQuit) {
 		log.Panicln(err)
 	}
 
@@ -50,7 +51,7 @@ func main() {
 
 func layout(g *gocui.Gui) error {
 	if v, err := g.SetView("ctr", 2, 2, 22, 2+NumGoroutines+1, 0); err != nil {
-		if !gocui.IsUnknownView(err) {
+		if !errors.Is(err, gocui.ErrUnknownView) {
 			return err
 		}
 		v.Clear()

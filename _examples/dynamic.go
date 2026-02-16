@@ -9,7 +9,8 @@ import (
 	"log"
 	"strings"
 
-	"github.com/awesome-gocui/gocui"
+	"github.com/go-errors/errors"
+	"github.com/jesseduffield/gocui"
 )
 
 const delta = 1
@@ -21,7 +22,7 @@ var (
 )
 
 func main() {
-	g, err := gocui.NewGui(gocui.OutputNormal, true)
+	g, err := gocui.NewGui(gocui.NewGuiOpts{OutputMode: gocui.OutputNormal, SupportOverlaps: false})
 	if err != nil {
 		log.Panicln(err)
 	}
@@ -40,7 +41,7 @@ func main() {
 		log.Panicln(err)
 	}
 
-	if err := g.MainLoop(); err != nil && !gocui.IsQuit(err) {
+	if err := g.MainLoop(); err != nil && !errors.Is(err, gocui.ErrQuit) {
 		log.Panicln(err)
 	}
 }
@@ -49,7 +50,7 @@ func layout(g *gocui.Gui) error {
 	maxX, _ := g.Size()
 	v, err := g.SetView("help", maxX-25, 0, maxX-1, 9, 0)
 	if err != nil {
-		if !gocui.IsUnknownView(err) {
+		if !errors.Is(err, gocui.ErrUnknownView) {
 			return err
 		}
 		fmt.Fprintln(v, "KEYBINDINGS")
@@ -135,7 +136,7 @@ func newView(g *gocui.Gui) error {
 	name := fmt.Sprintf("v%v", idxView)
 	v, err := g.SetView(name, maxX/2-5, maxY/2-5, maxX/2+5, maxY/2+5, 0)
 	if err != nil {
-		if !gocui.IsUnknownView(err) {
+		if !errors.Is(err, gocui.ErrUnknownView) {
 			return err
 		}
 		v.Wrap = true
@@ -154,6 +155,17 @@ func newView(g *gocui.Gui) error {
 func delView(g *gocui.Gui) error {
 	if len(views) <= 1 {
 		return nil
+	}
+
+	// Clear the view's area so it doesn't remain on screen after deletion
+	x0, y0, x1, y1, err := g.ViewPosition(views[curView])
+	if err != nil {
+		return err
+	}
+	for x := x0; x <= x1; x++ {
+		for y := y0; y <= y1; y++ {
+			g.SetRune(x, y, ' ', gocui.ColorDefault, gocui.ColorDefault)
+		}
 	}
 
 	if err := g.DeleteView(views[curView]); err != nil {
@@ -183,6 +195,12 @@ func moveView(g *gocui.Gui, v *gocui.View, dx, dy int) error {
 	x0, y0, x1, y1, err := g.ViewPosition(name)
 	if err != nil {
 		return err
+	}
+	// Clear the old position to avoid leaving a trail
+	for x := x0; x <= x1; x++ {
+		for y := y0; y <= y1; y++ {
+			g.SetRune(x, y, ' ', gocui.ColorDefault, gocui.ColorDefault)
+		}
 	}
 	if _, err := g.SetView(name, x0+dx, y0+dy, x1+dx, y1+dy, 0); err != nil {
 		return err

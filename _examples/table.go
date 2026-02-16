@@ -7,7 +7,8 @@ package main
 import (
 	"log"
 
-	"github.com/awesome-gocui/gocui"
+	"github.com/go-errors/errors"
+	"github.com/jesseduffield/gocui"
 )
 
 type Column struct {
@@ -35,7 +36,7 @@ func NewTable(name string, left, top, right, bottom int) *Table {
 
 func (t *Table) Layout(g *gocui.Gui) error {
 	view, err := g.SetView(t.name, t.Left, t.Top, t.Right, t.Bottom, 0)
-	if err != nil && !gocui.IsUnknownView(err) {
+	if err != nil && !errors.Is(err, gocui.ErrUnknownView) {
 		return err
 	}
 
@@ -53,7 +54,7 @@ func (t *Table) Layout(g *gocui.Gui) error {
 				view.WriteString(t.Data[cid][rid])
 			}
 			view.SetWritePos(hOffset+size-3, rid)
-			view.WriteRunes([]rune{'│'})
+			view.WriteString(string([]rune{'│'}))
 		}
 
 		hOffset += size
@@ -63,7 +64,7 @@ func (t *Table) Layout(g *gocui.Gui) error {
 }
 
 func main() {
-	g, err := gocui.NewGui(gocui.OutputNormal, false)
+	g, err := gocui.NewGui(gocui.NewGuiOpts{OutputMode: gocui.OutputNormal})
 	if err != nil {
 		log.Panicln(err)
 	}
@@ -88,7 +89,7 @@ func main() {
 		log.Panicln(err)
 	}
 
-	if err := g.MainLoop(); err != nil && err != gocui.ErrQuit {
+	if err := g.MainLoop(); err != nil && !errors.Is(err, gocui.ErrQuit) {
 		log.Panicln(err)
 	}
 }

@@ -8,11 +8,12 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/awesome-gocui/gocui"
+	"github.com/go-errors/errors"
+	"github.com/jesseduffield/gocui"
 )
 
 func main() {
-	g, err := gocui.NewGui(gocui.OutputNormal, true)
+	g, err := gocui.NewGui(gocui.NewGuiOpts{OutputMode: gocui.OutputNormal, SupportOverlaps: true})
 	if err != nil {
 		log.Fatalln(err)
 	}
@@ -26,7 +27,7 @@ func main() {
 		log.Fatalln(err)
 	}
 
-	if err := g.MainLoop(); err != nil && !gocui.IsQuit(err) {
+	if err := g.MainLoop(); err != nil && !errors.Is(err, gocui.ErrQuit) {
 		log.Fatalln(err)
 	}
 }
@@ -35,7 +36,7 @@ func layout(g *gocui.Gui) error {
 	maxX, maxY := g.Size()
 
 	if v, err := g.SetView("help", maxX-23, 0, maxX-1, 3, 0); err != nil {
-		if !gocui.IsUnknownView(err) {
+		if !errors.Is(err, gocui.ErrUnknownView) {
 			return err
 		}
 		v.Title = "Keybindings"
@@ -44,7 +45,7 @@ func layout(g *gocui.Gui) error {
 	}
 
 	if v, err := g.SetView("input", 0, 0, maxX-24, maxY-1, 0); err != nil {
-		if !gocui.IsUnknownView(err) {
+		if !errors.Is(err, gocui.ErrUnknownView) {
 			return err
 		}
 		if _, err := g.SetCurrentView("input"); err != nil {
@@ -66,7 +67,11 @@ func initKeybindings(g *gocui.Gui) error {
 	}
 	if err := g.SetKeybinding("input", gocui.KeyCtrlA, gocui.ModNone,
 		func(g *gocui.Gui, v *gocui.View) error {
-			v.Mask ^= '*'
+			if v.Mask == "" {
+				v.Mask = "*"
+			} else {
+				v.Mask = ""
+			}
 			return nil
 		}); err != nil {
 		return err

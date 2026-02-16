@@ -3,14 +3,15 @@ package main
 import (
 	"log"
 
-	"github.com/awesome-gocui/gocui"
+	"github.com/go-errors/errors"
+	"github.com/jesseduffield/gocui"
 )
 
 // layout generates the view
 func layout(g *gocui.Gui) error {
 	maxX, maxY := g.Size()
 	if v, err := g.SetView("hello", maxX/2-7, maxY/2, maxX/2+7, maxY/2+2, 0); err != nil {
-		if !gocui.IsUnknownView(err) {
+		if !errors.Is(err, gocui.ErrUnknownView) {
 			return err
 		}
 
@@ -31,7 +32,7 @@ func quit(_ *gocui.Gui, _ *gocui.View) error {
 
 func main() {
 	// Create a gui
-	g, err := gocui.NewGui(gocui.OutputNormal, false)
+	g, err := gocui.NewGui(gocui.NewGuiOpts{OutputMode: gocui.OutputNormal})
 	if err != nil {
 		log.Panicln(err)
 	}
@@ -83,7 +84,7 @@ func main() {
 	//}
 
 	// Now just start a mainloop for the demo
-	if err = g.MainLoop(); err != nil && err != gocui.ErrQuit {
+	if err = g.MainLoop(); err != nil && !errors.Is(err, gocui.ErrQuit) {
 		log.Panicln(err)
 	}
 }

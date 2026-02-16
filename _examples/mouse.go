@@ -8,11 +8,12 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/awesome-gocui/gocui"
+	"github.com/go-errors/errors"
+	"github.com/jesseduffield/gocui"
 )
 
 func main() {
-	g, err := gocui.NewGui(gocui.OutputNormal, true)
+	g, err := gocui.NewGui(gocui.NewGuiOpts{OutputMode: gocui.OutputNormal, SupportOverlaps: true})
 	if err != nil {
 		log.Panicln(err)
 	}
@@ -27,14 +28,14 @@ func main() {
 		log.Panicln(err)
 	}
 
-	if err := g.MainLoop(); err != nil && !gocui.IsQuit(err) {
+	if err := g.MainLoop(); err != nil && !errors.Is(err, gocui.ErrQuit) {
 		log.Panicln(err)
 	}
 }
 
 func layout(g *gocui.Gui) error {
 	if v, err := g.SetView("but1", 2, 2, 22, 7, 0); err != nil {
-		if !gocui.IsUnknownView(err) {
+		if !errors.Is(err, gocui.ErrUnknownView) {
 			return err
 		}
 		v.Highlight = true
@@ -49,7 +50,7 @@ func layout(g *gocui.Gui) error {
 		}
 	}
 	if v, err := g.SetView("but2", 24, 2, 44, 4, 0); err != nil {
-		if !gocui.IsUnknownView(err) {
+		if !errors.Is(err, gocui.ErrUnknownView) {
 			return err
 		}
 		v.Highlight = true
@@ -87,20 +88,20 @@ func quit(g *gocui.Gui, v *gocui.View) error {
 
 func showMsg(g *gocui.Gui, v *gocui.View) error {
 	var l string
-	var err error
 
 	if _, err := g.SetCurrentView(v.Name()); err != nil {
 		return err
 	}
 
 	_, cy := v.Cursor()
-	if l, err = v.Line(cy); err != nil {
+	var ok bool
+	if l, ok = v.Line(cy); !ok {
 		l = ""
 	}
 
 	maxX, maxY := g.Size()
 	if v, err := g.SetView("msg", maxX/2-10, maxY/2, maxX/2+10, maxY/2+2, 0); err != nil {
-		if !gocui.IsUnknownView(err) {
+		if !errors.Is(err, gocui.ErrUnknownView) {
 			return err
 		}
 		fmt.Fprintln(v, l)

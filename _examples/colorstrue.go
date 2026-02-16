@@ -9,7 +9,8 @@ import (
 	"log"
 	"os"
 
-	"github.com/awesome-gocui/gocui"
+	"github.com/go-errors/errors"
+	"github.com/jesseduffield/gocui"
 	colorful "github.com/lucasb-eyer/go-colorful"
 )
 
@@ -17,7 +18,7 @@ var dark = false
 
 func main() {
 	os.Setenv("COLORTERM", "truecolor")
-	g, err := gocui.NewGui(gocui.OutputTrue, true)
+	g, err := gocui.NewGui(gocui.NewGuiOpts{OutputMode: gocui.OutputTrue, SupportOverlaps: true})
 
 	if err != nil {
 		log.Panicln(err)
@@ -43,7 +44,7 @@ func main() {
 		log.Panicln(err)
 	}
 
-	if err := g.MainLoop(); err != nil && !gocui.IsQuit(err) {
+	if err := g.MainLoop(); err != nil && !errors.Is(err, gocui.ErrQuit) {
 		log.Panicln(err)
 	}
 }
@@ -60,7 +61,7 @@ func layout(g *gocui.Gui) error {
 	}
 
 	if v, err := g.SetView("colors", 0, 0, cols-1, rows-1, 0); err != nil {
-		if !gocui.IsUnknownView(err) {
+		if !errors.Is(err, gocui.ErrUnknownView) {
 			return err
 		}
 
